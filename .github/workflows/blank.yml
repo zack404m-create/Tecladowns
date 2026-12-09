@@ -57,3 +57,22 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
+
+  windows-receiver:
+    name: Windows receiver protocol tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check Python syntax
+        run: python -m py_compile windows/windows_receiver.py windows/test_windows_receiver.py
+
+      - name: Run receiver tests
+        run: python -m unittest discover -s windows -p "test_*.py" -v
