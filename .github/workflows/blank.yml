@@ -21,6 +21,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Find Gradle project folder
+        run: |
+          FILE=$(find . -name settings.gradle.kts -not -path "./.git/*" | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "ERRO: settings.gradle.kts nao foi encontrado no repositorio."
+            echo "Arquivos encontrados:"
+            find . -maxdepth 3 -not -path "./.git/*" | head -60
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Projeto encontrado em: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -39,13 +52,14 @@ jobs:
           gradle-version: '8.9'
 
       - name: Run Kotlin unit tests and build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
           name: TeclaUSB-debug-apk-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
@@ -54,15 +68,6 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: TeclaUSB-android-test-reports-${{ github.run_number }}
-          path: app/build/reports/tests/testDebugUnitTest/
-          if-no-files-found: ignore
-          retention-days: 14
-
-      - name: Upload Android test reports
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: TeclaUSB-android-test-reports-${{ github.run_number }}
-          path: app/build/reports/tests/testDebugUnitTest/
+          path: ${{ env.PROJECT_DIR }}/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
