@@ -74,8 +74,8 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Check Python syntax
-        run: python -m py_compile windows/windows_receiver.py windows/test_windows_receiver.py
+       - name: Check Python syntax
+         run: python -m py_compile Windows/windows_receiver.py Windows/test_windows_receiver.py
 
       - name: Run receiver tests
-        run: python -m unittest discover -s windows -p "test_*.py" -v
+        run: python -m unittest discover -s Windows -p "test_*.py" -v
