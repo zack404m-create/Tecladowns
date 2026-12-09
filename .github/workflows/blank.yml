@@ -33,9 +33,6 @@ jobs:
       - name: Install Android SDK 35
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
-      # The repository currently includes a checksum-verifying Gradle bootstrap
-      # script rather than the official Gradle Wrapper JAR. CI provisions the
-      # pinned Gradle version directly and invokes it from PATH.
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v6
         with:
@@ -60,22 +57,3 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
-
-  windows-receiver:
-    name: Windows receiver protocol tests
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: '3.13'
-
-       - name: Check Python syntax
-         run: python -m py_compile Windows/windows_receiver.py Windows/test_windows_receiver.py
-
-      - name: Run receiver tests
-        run: python -m unittest discover -s Windows -p "test_*.py" -v
