@@ -79,3 +79,46 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14
+
+  windows-receiver:
+    name: Windows receiver protocol tests
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Find Windows receiver folder
+        shell: bash
+        run: |
+          FILE=$(find . -name windows_receiver.py -not -path "./.git/*" | head -n 1)
+          if [ -z "$FILE" ]; then
+            ZIP=$(find . -maxdepth 1 -name "*.zip" | head -n 1)
+            if [ -n "$ZIP" ]; then
+              echo "Extraindo $ZIP"
+              mkdir -p _projeto
+              unzip -q "$ZIP" -d _projeto
+              FILE=$(find _projeto -name windows_receiver.py | head -n 1)
+            fi
+          fi
+          if [ -z "$FILE" ]; then
+            echo "ERRO: windows_receiver.py nao foi encontrado."
+            find . -maxdepth 3 -not -path "./.git/*" | head -60
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "Receptor encontrado em: $DIR"
+          echo "RECEIVER_DIR=$DIR" >> "$GITHUB_ENV"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+
+      - name: Check Python syntax
+        shell: bash
+        run: python -m py_compile "$RECEIVER_DIR/windows_receiver.py" "$RECEIVER_DIR/test_windows_receiver.py"
+
+      - name: Run receiver tests
+        shell: bash
+        run: python -m unittest discover -s "$RECEIVER_DIR" -p "test_*.py" -v
